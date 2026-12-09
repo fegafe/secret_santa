@@ -8,8 +8,8 @@ return [
         'user'     => 'DB_USER',
         'password' => 'DB_PASSWORD',
         'database' => 'DB_NAME',
-        // Connection charset. Use 'utf8mb4' once the tables are converted
-        // (sql/2026-12-09_utf8mb4_and_fixes.sql); leave it out on latin1 tables.
+        // Connection charset: must match the tables. 'utf8mb4' for the schema in
+        // README.md; leave it out only for old latin1 tables.
         'charset'  => 'utf8mb4',
     ],
     'smtp' => [

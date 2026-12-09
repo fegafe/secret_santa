@@ -71,7 +71,7 @@ There are no user accounts. Each draw has a random 16-character ID, and its admi
 
 ```
 index.php                 Router: pages and JSON API
-.htaccess                 Rewrites to index.php; blocks modules/, sql/, logs and config
+.htaccess                 Rewrites to index.php; blocks modules/, logs, config and a sql/ folder (for local dumps)
 style.css                 Styles for both pages
 editor.js                 Formatting toolbar and preview for text areas
 config.sample.php         Configuration template

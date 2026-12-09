@@ -22,7 +22,7 @@ function db() {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT); // errors throw exceptions
         $c  = cfg('db');
         $db = new mysqli($c['host'], $c['user'], $c['password'], $c['database'], (int)$c['port']);
-        // Only set once the tables are utf8mb4 (see sql/2026-12-09_utf8mb4_and_fixes.sql).
+        // Must match the table charset: utf8mb4 for the schema in README.md.
         if (!empty($c['charset'])) $db->set_charset($c['charset']);
     }
     return $db;
