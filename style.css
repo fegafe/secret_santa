@@ -1,0 +1,416 @@
+html,body{height:100%}
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+body{
+  font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  background: linear-gradient(180deg,#081226 0%, #09203f 60%);
+  color:#f7fbff;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  padding:24px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Contenedor */
+.card{
+  width:100%;
+  max-width:1300px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  height:75%;
+  border-radius:18px;
+  padding:28px;
+  box-shadow:0 10px 40px rgba(2,6,23,0.6);
+  overflow:hidden;
+  position:relative;
+}
+
+/* Cabecera festiva */
+.hero{
+  display:flex;
+  gap:20px;
+  align-items:center;
+  margin-bottom:18px;
+}
+.logo{
+  width:84px;
+  height:84px;
+  border-radius:14px;
+  background:linear-gradient(135deg,#ffb86b,#ff6b8a);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  color:#081226;
+  font-size:20px;
+  box-shadow:0 6px 18px rgba(255,107,138,0.12);
+}
+h1{font-size:24px;
+  line-height:1.05}
+p.lead{opacity:0.9;
+  margin-top:6px}
+
+/* Layout de columnas */
+.main{
+  display:grid;
+  grid-template-columns:1fr 420px;
+  gap:22px;
+  align-items:start;
+}
+
+/* Panel izquierdo — gestor de participantes */
+.panel{
+  background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent);
+  padding:18px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.03);
+}
+.form-row{display:flex;
+  gap:12px;
+  margin-bottom:12px}
+input[type=text]{flex:1;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.06);
+  background:transparent;
+  color:inherit}
+button.btn{padding:10px 14px;
+  border-radius:10px;
+  border:none;
+  background:linear-gradient(90deg,#6ee7b7,#3b82f6);
+  color:#041022;
+  font-weight:600;
+  cursor:pointer;
+  width:130px;}
+button.btn.secondary{background:transparent;
+  border:1px solid rgba(255,255,255,0.06);
+  color:inherit; margin-left:20px;}
+ul.list{margin-top:10px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  max-height:360px;
+  overflow:auto;
+  padding-right:6px}
+.item{
+  display:flex;
+  align-items:center;
+  width:800px;
+  gap:12px;
+  padding:10px;
+  border-radius:10px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+  border:1px solid rgba(255,255,255,0.02)}
+.mail{
+	display:block;
+	width:290px;
+}
+.forbidden{
+	display:block;
+	width:180px;
+}
+.mail:hover {
+  cursor: pointer; /* Changes the cursor to a hand icon on hover */
+}
+.pcard{
+	display:flex;
+	flex-direction:row;
+	min-width:220px;
+}
+.pcard.long{
+	display:flex;
+	flex-direction:row;
+	min-width:240px;
+}
+.pstatus{
+	display:flex;
+}
+.pstatus img{
+	margin:5px;
+}
+.avatar{width:40px;
+  height:40px;
+  border-radius:8px;
+  background:#fff2;
+  border:1px solid rgba(255,255,255,0.06);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  color:#081226}
+.item .name{
+	flex:1;
+	margin:10px;
+	}
+.controls button{margin-left:6px;
+  display: flex;
+  justify-content: center;
+  }
+.pextra{
+	display:flex;
+    flex-flow: row;
+    align-items: anchor-center;
+	width:580px;
+}
+.controls .statuspart{display: flex;
+  justify-content: right;}
+
+.controls_new {
+  display: flex;
+  }
+
+
+/* Panel derecho — control y resultado */
+.side{
+  position:sticky;
+  top:24px
+}
+.side.hide{
+  display: none;
+}
+.options{display:grid;
+  gap:10px;
+  margin-bottom:14px}
+label.switch{display:flex;
+  align-items:center;
+  gap:8px}
+.result{min-height:140px;
+  padding:14px;
+  border-radius:10px;
+  background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+  border:1px solid rgba(255,255,255,0.03)}
+
+.pairs{display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-top:10px}
+.pair{display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px;
+  border-radius:8px;
+  border:1px dashed rgba(255,255,255,0.03)}
+
+/* Footer actions */
+.actions{display:flex;
+  gap:10px;
+  margin-top:12px}
+
+/* Snow & lights decorative */
+.snow{
+  overflow:hidden;
+  position:absolute;
+  inset:0;
+  pointer-events:none}
+.snow span{position:absolute;
+  display:block;
+  top:-10px;
+  width:6px;
+  height:6px;
+  background:white;
+  border-radius:50%;
+  opacity:0.65;
+  animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(120vh);
+  opacity:0}}
+
+.lights{position:absolute;
+  left:0;
+  right:0;
+  top:0;
+  height:60px;
+  pointer-events:none;
+  display:flex;
+  justify-content:center;
+  gap:6px}
+.bulb{width:12px;
+  height:18px;
+  border-radius:6px;
+  background:rgba(255,255,255,0.06);
+  box-shadow:0 6px 18px rgba(0,0,0,0.25) inset}
+
+
+
+/* micro animations */
+.logo, .item, .btn{transition:transform .18s ease, box-shadow .18s ease}
+.logo:hover{transform:translateY(-4px)}
+.item:hover{transform:translateY(-4px)}
+
+ .side textarea {
+    display: block;
+    margin-top: 10px;
+    width: 370px;
+    height: 200px;
+	padding:10px;
+ }
+ .side p {
+	 margin-top: 10px;
+ }
+/* accessibility */
+button:focus, input:focus{outline:3px solid rgba(99,102,241,0.15);
+  outline-offset:3px}
+  .container {
+		text-align: center;
+		height: 340px;
+		margin-top:30px;
+		background: rgba(255, 255, 255, 0.95);
+		padding: 60px 80px;
+		border-radius: 20px;
+		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+	}
+	
+	.display {
+		font-size: 48px;
+		font-weight: bold;
+		color: #667eea;
+		min-height: 80px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-bottom: 30px;
+		text-transform: uppercase;
+		letter-spacing: 2px;
+	}
+	
+	.display.spinning {
+		animation: pulse 0.1s infinite;
+	}
+	
+	.display.final {
+		color: #764ba2;
+		animation: celebrate 0.6s ease-out;
+	}
+	
+	@keyframes pulse {
+		0%, 100% { transform: scale(1); }
+		50% { transform: scale(1.05); }
+	}
+	
+	@keyframes celebrate {
+		0% { transform: scale(0.5); opacity: 0; }
+		50% { transform: scale(1.1); }
+		100% { transform: scale(1); opacity: 1; }
+	}
+	
+	.container button {
+		background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+		color: white;
+		border: none;
+		padding: 15px 40px;
+		font-size: 18px;
+		border-radius: 50px;
+		cursor: pointer;
+		transition: transform 0.2s, box-shadow 0.2s;
+		box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+		position:absolute;
+		bottom: 160px;
+		left: 260px;
+	}
+	
+	.container button:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+	}
+	
+	.container button:active {
+		transform: translateY(0);
+	}
+	
+	.container button:disabled {
+		opacity: 0.6;
+		cursor: not-allowed;
+		transform: none;
+	}
+.real-footer{
+	position:fixed;
+	bottom:0;
+	opacity:0.85
+}
+/* Small screens */
+@media (max-width:880px){
+  html,body {
+	  grid-template-columns:1fr;
+	  height:grid-template-columns:1f}
+  .hero{gap:10px;}
+  .main{grid-template-columns:1fr}
+  .card{
+	  max-width:800px;
+	  height:-webkit-fill-available;
+	  overflow:scroll;}
+  .side{
+    position:relative;
+    bottom:0;
+    top:0;
+	}
+	.panel{
+	display:grid;
+	padding:5px;
+	}
+	.item{
+	display:grid;
+	width: 100%;
+	}
+	.avatar{
+	display:none;
+	}
+	.pcard{
+		display:flex;
+        align-items: anchor-center;
+		width:220px;
+	}
+	.pstatus{
+		display:block;
+	}
+	.pextra{
+		display:none;
+		flex-direction:column;
+	}
+	.pextra.show{
+		display:flex;
+		width:240px;
+	}
+	.mail{
+		margin-bottom:10px;
+		text-align:center;
+	}
+	.forbidden{
+		margin-bottom:10px;
+		text-align:center;
+	}
+	.controls{
+		display: block;
+	}
+	.controls_new {
+    display: flex;
+    flex-direction: row;
+    align-items: anchor-center;
+	  }
+	.form-row{
+		flex-direction: column;
+		align-items: anchor-center;
+	}
+	.container{padding:0 0 10px 0;
+		height: auto;
+		margin-top: 10px;
+	}
+	.container button{position:relative;
+		bottom: 0px;
+		left: 0px;
+	}
+	.display {
+		font-size: 30px;
+	}
+	.side textarea {
+		display: block;
+		margin-top: 10px;
+		width: 230px;
+		height: auto;
+		padding:10px;
+	}
+	button.btn.secondary{margin:0}
+	input[type=text] {
+		width:240px;
+	}
+}
