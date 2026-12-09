@@ -1,11 +1,14 @@
-<?php ?>
+<?php
+// Rendered by index.php, which sets $data (from get_data) and $unique_url.
+$base = base_url();
+?>
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <link rel="icon" href="https://gfsoluciones.cl/site/secret_santa/img/favicon.ico" />
-  <link rel="stylesheet" href="https://gfsoluciones.cl/site/secret_santa/style.css">
+  <link rel="icon" href="<?= e($base) ?>/img/favicon.ico" />
+  <link rel="stylesheet" href="<?= e($base) ?>/style.css">
   <title>Amigo Secreto — Navidad</title>
   <style>
     /* Reset ligero */
@@ -16,10 +19,10 @@
   <div class="card">
     <div class="snow" aria-hidden="true" id="snow"></div>
     <div class="hero">
-      <div class="logo"><?= $data['SD']['n_logo'];?></div>
+      <div class="logo"><?= e($data['SD']['n_logo']) ?></div>
       <div>
-        <h1>Fiesta Navideña <?= $data['SD']['name'];?></h1>
-        <h1 class="lead">Hola <?= $data['SS']['name'];?></p>
+        <h1>Fiesta Navideña <?= e($data['SD']['name']) ?></h1>
+        <h1 class="lead">Hola <?= e($data['SS']['name']) ?></h1>
       </div>
     </div>
     <div class="main">
@@ -37,7 +40,7 @@
                   <button class="btn secondary" id="msgbtn" onclick="activa(this)">Mensaje a tu AS!</button>
                 </div>
             <div class="wish-list" id="wish-list" style="display:none;">
-                <p> EL que es tu amigo secreto recibirá un correo con tu wishlist!:
+                <p> EL que es tu amigo secreto recibirá un correo con tu wishlist!:</p>
                 <textarea id="wishlist" name="wishlist" rows="5" cols="40" placeholder="Ingresa tu Wish list! DONT BE GREDDY!!"></textarea><br>
                 <button class="btn" id="sendBtn_wish" onclick="sendmsg(this)">Enviar Wish List!</button>
             </div>
@@ -48,44 +51,47 @@
             </div>
             </div>
       </aside>
-              
+
     </div>
   </div>
-<small style="position:absolute;bottom:0;;opacity:0.85">made by Fegafe, Powered by Random.org</small>
+<small style="position:absolute;bottom:0;opacity:0.85">made by Fegafe</small>
 <script>
-    const strings = [<?= $data['all']?>];
-    const finalString = '<?= $data['AS']?>'; // The predefined winner
+    const BASE        = <?= js($base) ?>;
+    const UNIQUE_URL  = <?= js((string)$unique_url) ?>;
+    const strings     = <?= js($data['all']) ?>;
+    const finalString = <?= js($data['AS']) ?>; // The predefined winner
     let isSpinning = false;
-    
+
+    // base64 -> text, keeping accents and ñ intact (atob alone breaks UTF-8)
+    function decodeName(b64){
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+    }
+
     function startSpin() {
         if (isSpinning) return;
-        
+
         isSpinning = true;
         const display = document.getElementById('display');
         const btn = document.getElementById('spinBtn');
-        
+
         display.classList.add('spinning');
         display.classList.remove('final');
         btn.disabled = true;
-        
+
         let counter = 0;
         const totalSpins = 30; // Total number of random changes
-        const baseInterval = 60; // Starting interval in ms
-        
+        const baseInterval = 60; // Interval in ms
+
         const interval = setInterval(() => {
-            // Show random string from the array
             const randomString = strings[Math.floor(Math.random() * strings.length)];
-            display.textContent =  atob(randomString);
-            
+            display.textContent = decodeName(randomString);
             counter++;
-            
-            // Gradually slow down
+
             if (counter >= totalSpins) {
                 clearInterval(interval);
-                
-                // Final reveal with delay
                 setTimeout(() => {
-                    display.textContent = atob(finalString);
+                    display.textContent = decodeName(finalString);
                     display.classList.remove('spinning');
                     display.classList.add('final');
                     isSpinning = false;
@@ -93,8 +99,9 @@
                     document.getElementById('side-panel').classList.remove('hide');
                 }, 200);
             }
-        }, baseInterval + (counter * 3)); // Gradually increase interval
+        }, baseInterval);
     }
+
     // generación de copos de nieve decorativos
     (function makeSnow(){
       const wrapper = document.getElementById('snow');
@@ -111,6 +118,7 @@
         wrapper.appendChild(s);
       }
     })();
+
     function activa(element){
         if (element.id == 'msgbtn'){
             document.getElementById('anon_message').style.display='block';
@@ -121,46 +129,43 @@
             document.getElementById('anon_message').style.display='none';
         }
     }
-    function sendmsg(element){
-        let send = false;
-        let textarea;
-        let div;
+
+    async function sendmsg(element){
+        let textarea, div;
         if (element.id == 'sendBtn_wish'){
             div = "wish-list";
             textarea = "wishlist";
-            send = true;
         }
         else if (element.id == 'sendBtn_msg'){
-            div    = "anon_message";
+            div = "anon_message";
             textarea = "message";
-            send = true;
         }
-        if (send){
-            const msg = document.getElementById(textarea).value;
-            document.getElementById(div).innerHTML = "";
-            const url = '<?= $path_segments[3]; ?>';
-            const json = {"scope":textarea,"msg":msg,"url":url};
-            console.log(json);
-            fetch("https://gfsoluciones.cl/site/secret_santa/api/msg/", {
+        else return;
+
+        const msg = document.getElementById(textarea).value.trim();
+        if (!msg) { alert('Escribe algo primero'); return; }
+
+        const box = document.getElementById(div);
+        element.disabled = true;
+        let ok = false;
+        try {
+            const r = await fetch(BASE + "/api/msg", {
                 method: "POST",
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(json),
-              }).then(response => {
-                                    if (!response.ok) {throw new Error('network returns error');}
-                                    return response.json();
-                }).then((resp) => {
-                                    if (resp.status == "OK"){
-                                        document.getElementById(div).innerHTML = "Mensaje enviado Correctamente";
-                                    }
-                                    else{
-                                        document.getElementById(div).innerHTML = "Error al Enviar Mensaje";
-                                    }
-                    }).catch((error) => {console.log("error ", error);});
-            
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({scope: textarea, msg: msg, url: UNIQUE_URL}),
+            });
+            const resp = await r.json().catch(() => ({}));
+            ok = r.ok && resp.status == "OK";
+        } catch (e) {
+            ok = false;
+        }
+        if (ok) box.textContent = "Mensaje enviado Correctamente";
+        else {
+            // Keep the text so it can be retried.
+            element.disabled = false;
+            alert("Error al Enviar Mensaje, intenta de nuevo");
         }
     }
-  </script>
+</script>
 </body>
 </html>
