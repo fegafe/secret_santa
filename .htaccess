@@ -4,7 +4,7 @@ RewriteEngine On
 <FilesMatch "^(error_log|config\.php|config\.sample\.php|\.gitignore)$">
     Require all denied
 </FilesMatch>
-RewriteRule ^(modules|\.git)(/|$) - [F,L]
+RewriteRule ^(modules|sql|\.git)(/|$) - [F,L]
 
 # Only index.php may be requested as a PHP file (pages are rendered through it)
 RewriteRule ^(?!index\.php$).*\.php$ - [F,L]

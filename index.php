@@ -59,7 +59,7 @@ if ($method === 'GET') {
         $sorteo_id     = null;
         $participantes = [];
         $data_s        = ['name' => 'Nuevo Sorteo', 'mail_sent' => 0, 'sorted' => 0, 'ID' => '', 'org_mail' => '',
-                          'notself' => 1, 'noPartners' => 0, 'n_logo' => 'NS'];
+                          'notself' => 1, 'noPartners' => 0, 'n_logo' => cfg('logo_text', ''), 'footer' => ''];
         if ($n === 2) {
             require_once __DIR__ . '/modules/get_data.php';
             $found = get_data_sorteo($route[1]);
@@ -98,6 +98,11 @@ elseif ($method === 'PUT') {
         require_once __DIR__ . '/modules/get_data.php';
         $body = readJsonBody();
         sendResult(change_mail($route[2], $body->oldmail ?? '', $body->newmail ?? ''));
+    }
+    if ($r0 === 'api' && $r1 === 'footer' && $n === 3) {
+        require_once __DIR__ . '/modules/get_data.php';
+        $body = readJsonBody();
+        sendResult(set_footer($route[2], $body->footer ?? ''));
     }
 }
 

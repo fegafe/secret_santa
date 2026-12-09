@@ -3,6 +3,7 @@ require_once __DIR__ . '/config.php';
 
 const MAX_PARTICIPANTS = 200;
 const MAX_MESSAGE_LEN  = 10000; // bytes
+const MAX_FOOTER_LEN   = 1000;  // bytes
 
 // ---------------------------------------------------------------------------
 // Database helpers (one shared connection, prepared statements only)
@@ -40,8 +41,25 @@ function result($code, $status, $msg, $extra = []) {
 }
 
 function get_sorteo($sorteo_id) {
-    return q_one("SELECT ID, name, org_mail, sorted, mail_sent, notself, noPartners
+    return q_one("SELECT ID, name, org_mail, sorted, mail_sent, notself, noPartners, footer
                   FROM secret_santa_sorteos WHERE ID = ?", 's', (string)$sorteo_id);
+}
+
+/** The footer shown in this draw's emails and page: its own, or the default from config. */
+function sorteo_footer($sorteo) {
+    $own = trim((string)($sorteo['footer'] ?? ''));
+    return $own !== '' ? $own : (string)cfg('footer', '');
+}
+
+/** Validates a footer sent by the organizer page. Returns [footer, error]. */
+function clean_footer($raw) {
+    $footer = trim(str_replace("\r\n", "\n", (string)$raw));
+    if (strlen($footer) > MAX_FOOTER_LEN) return [null, 'El mensaje del pie es demasiado largo'];
+    return [$footer, null];
+}
+
+function sorteo_admin_url($sorteo_id) {
+    return base_url() . '/sorteos/' . rawurlencode($sorteo_id);
 }
 
 // ---------------------------------------------------------------------------
@@ -88,7 +106,7 @@ function get_data($url) {
         // Names are base64-encoded so the result is not visible at a glance in the page source.
         'all'    => array_map('base64_encode', $names),
         'AS'     => base64_encode($me['AS_name']),
-        'SD'     => ['name' => $sorteo['name'] ?? '', 'n_logo' => cfg('logo_text', '')],
+        'SD'     => ['name' => $sorteo['name'] ?? '', 'n_logo' => cfg('logo_text', ''), 'footer' => sorteo_footer($sorteo)],
     ];
 }
 
@@ -112,26 +130,32 @@ function setmail($data) {
         $row = q_one("SELECT c.name AS to_name, c.from_mail AS to_mail, c.sorteo_id
                       FROM secret_santa c JOIN secret_santa b ON b.ID = c.AS_ID
                       WHERE b.unique_url = ?", 's', $url);
-        $intro_html = 'Quien es tu Amigo Secreto te envió su <b>WishList!</b>';
-        $intro_txt  = 'Quien es tu Amigo Secreto te envió su WishList!';
-        $subject    = 'Wish list de tu Amigo Secreto Navidad ';
+        $title      = '¡Llegó una wishlist!';
+        $intro      = 'La persona a la que le regalas te envió su wishlist. Úsala como inspiración:';
+        $subject    = 'Wishlist de tu amigo secreto · ';
     } else {
         // Recipient: the AS of the owner of this link.
         $row = q_one("SELECT b.name AS to_name, b.from_mail AS to_mail, c.sorteo_id
                       FROM secret_santa c JOIN secret_santa b ON b.ID = c.AS_ID
                       WHERE c.unique_url = ?", 's', $url);
-        $intro_html = 'Tu Amigo Secreto te envió un <b>Mensaje!</b>';
-        $intro_txt  = 'Tu Amigo Secreto te envió un mensaje:';
-        $subject    = 'Mensaje de tu Amigo Secreto Navidad ';
+        $title      = 'Tienes un mensaje secreto';
+        $intro      = 'Tu amigo secreto te escribió. No sabemos quién es… y tú tampoco 🤫';
+        $subject    = 'Mensaje de tu amigo secreto · ';
     }
     if (!$row) return result(404, 'ERROR', 'Not Found');
 
     $sorteo  = get_sorteo($row['sorteo_id']);
     $s_name  = $sorteo['name'] ?? '';
-    $footer  = cfg('footer', '');
-    $html    = '<h1>Hola <b>' . e($row['to_name']) . '</b></h1><p>' . $intro_html . '</p><br>'
-             . nl2br(e($msg)) . '<br><br><p>' . e($footer) . '</p>';
-    $txt     = 'Hola ' . $row['to_name'] . ":\n" . $intro_txt . "\n" . $msg . "\n" . $footer;
+    $footer  = sorteo_footer($sorteo);
+    $html    = render_email([
+        'preheader' => $intro,
+        'eyebrow'   => 'Amigo Secreto · ' . $s_name,
+        'title'     => $title,
+        'greeting'  => 'Hola ' . $row['to_name'] . ',',
+        'content'   => email_paragraph(e($intro)) . email_quote($msg),
+        'footer'    => $footer,
+    ]);
+    $txt     = 'Hola ' . $row['to_name'] . ",\n\n" . $intro . "\n\n" . $msg . "\n\n" . $footer;
     $smr     = sendmail($row['to_mail'], $row['to_name'], cfg('mail_from'), trim(cfg('from_name') . ' ' . $s_name),
                         $subject . $s_name, $html, $txt);
 
@@ -205,14 +229,18 @@ function new_sorteo($data_in) {
     [$parts, $err] = clean_participants($data_in->parts ?? null);
     if ($err) return result(400, 'ERROR', $err, ['goto' => '']);
 
+    [$footer, $err] = clean_footer($data_in->footer ?? '');
+    if ($err) return result(400, 'ERROR', $err, ['goto' => '']);
+
     $noself     = empty($data_in->noSelf) ? 0 : 1;
     $nopartners = empty($data_in->noPartners) ? 0 : 1;
     $sorteo_id  = random_key();
 
     db()->begin_transaction();
     try {
-        q("INSERT INTO secret_santa_sorteos (ID, name, created, org_mail, sorted, mail_sent, notself, noPartners)
-           VALUES (?, ?, CURRENT_TIMESTAMP(), ?, 0, 0, ?, ?)", 'sssii', $sorteo_id, $name, $org_mail, $noself, $nopartners);
+        q("INSERT INTO secret_santa_sorteos (ID, name, created, org_mail, sorted, mail_sent, notself, noPartners, footer)
+           VALUES (?, ?, CURRENT_TIMESTAMP(), ?, 0, 0, ?, ?, ?)",
+          'sssiis', $sorteo_id, $name, $org_mail, $noself, $nopartners, $footer);
         insert_participants($sorteo_id, $parts);
         db()->commit();
     } catch (Throwable $e) {
@@ -220,8 +248,52 @@ function new_sorteo($data_in) {
         throw $e;
     }
 
-    if (!empty($data_in->sortear)) return sort_sorteo($sorteo_id);
-    return result(200, 'OK', 'OK', ['goto' => $sorteo_id]);
+    // The draw is saved; a failed email must not undo that (the page shows the link too).
+    try {
+        $org_mail_sent = send_organizer_mail($sorteo_id, $name, $org_mail, count($parts), $footer);
+    } catch (Throwable $e) {
+        error_log('Organizer mail failed: ' . $e->getMessage());
+        $org_mail_sent = false;
+    }
+
+    $r = !empty($data_in->sortear) ? sort_sorteo($sorteo_id) : result(200, 'OK', 'OK', ['goto' => $sorteo_id]);
+    $r['goto'] = $sorteo_id;
+    $r['org_mail_sent'] = $org_mail_sent;
+    return $r;
+}
+
+/** Emails the organizer the admin link of a new draw. Returns true if sent. */
+function send_organizer_mail($sorteo_id, $name, $org_mail, $count, $footer) {
+    require_once __DIR__ . '/sendmail.php';
+    $link  = sorteo_admin_url($sorteo_id);
+    $intro = 'Tu sorteo «' . $name . '» quedó creado con ' . $count . ' participantes. '
+           . 'Desde este link puedes editarlo, sortear y enviar los correos a cada participante.';
+    $warn  = 'Guarda este correo: el link es la única forma de volver a administrar el sorteo. '
+           . 'No lo compartas, porque con él se puede ver quién le regala a quién.';
+    $html  = render_email([
+        'preheader'    => 'Guarda el link para administrar tu sorteo',
+        'eyebrow'      => 'Amigo Secreto · Organizador',
+        'title'        => 'Tu sorteo está listo',
+        'greeting'     => 'Hola,',
+        'content'      => email_paragraph(e($intro)) . email_paragraph('<strong>' . e($warn) . '</strong>'),
+        'button_url'   => $link,
+        'button_label' => 'Administrar sorteo',
+        'footer'       => $footer !== '' ? $footer : (string)cfg('footer', ''),
+    ]);
+    $txt = "Hola,\n\n" . $intro . "\n\n" . $link . "\n\n" . $warn;
+    $smr = sendmail($org_mail, '', cfg('mail_from'), trim(cfg('from_name') . ' ' . $name),
+                    'Tu sorteo «' . $name . '» fue creado', $html, $txt);
+    return $smr === 'OK';
+}
+
+/** Changes the footer of a draw. Allowed at any stage: it only affects future emails and the page. */
+function set_footer($sorteo_id, $raw) {
+    $sorteo = get_sorteo($sorteo_id);
+    if (!$sorteo) return result(404, 'ERROR', 'Sorteo no encontrado', ['goto' => '']);
+    [$footer, $err] = clean_footer($raw);
+    if ($err) return result(400, 'ERROR', $err, ['goto' => $sorteo['ID']]);
+    q("UPDATE secret_santa_sorteos SET footer = ? WHERE ID = ?", 'ss', $footer, $sorteo['ID']);
+    return result(200, 'OK', 'Mensaje guardado', ['goto' => $sorteo['ID']]);
 }
 
 function update_sorteo($sorteo_id, $data_in) {
@@ -235,12 +307,16 @@ function update_sorteo($sorteo_id, $data_in) {
     [$parts, $err] = clean_participants($data_in->parts ?? null);
     if ($err) return result(400, 'ERROR', $err, ['goto' => $sorteo['ID']]);
 
+    [$footer, $err] = clean_footer($data_in->footer ?? '');
+    if ($err) return result(400, 'ERROR', $err, ['goto' => $sorteo['ID']]);
+
     $noself     = empty($data_in->noSelf) ? 0 : 1;
     $nopartners = empty($data_in->noPartners) ? 0 : 1;
 
     db()->begin_transaction();
     try {
-        q("UPDATE secret_santa_sorteos SET notself = ?, noPartners = ? WHERE ID = ?", 'iis', $noself, $nopartners, $sorteo['ID']);
+        q("UPDATE secret_santa_sorteos SET notself = ?, noPartners = ?, footer = ? WHERE ID = ?",
+          'iiss', $noself, $nopartners, $footer, $sorteo['ID']);
         q("DELETE FROM secret_santa WHERE sorteo_id = ?", 's', $sorteo['ID']);
         insert_participants($sorteo['ID'], $parts);
         db()->commit();
@@ -282,26 +358,27 @@ function send_sorteo_mail($sorteo_id, $uid) {
     }
     if (!$people) return result(404, 'ERROR', 'Participante no encontrado', ['goto' => $sorteo['ID']]);
 
-    $template = file_get_contents(__DIR__ . '/mail_link.html');
-    if ($template === false) throw new RuntimeException('Email template not found');
-
-    $footer = cfg('footer', '');
-    $image  = cfg('mail_image', '');
-    $img    = $image !== '' ? '<img src="' . e($image) . '" alt="" style="max-width:100%"/>' : '';
+    $footer = sorteo_footer($sorteo);
     $failed = 0;
 
     foreach ($people as $p) {
-        $link = base_url() . '/uniqueurl/' . rawurlencode($p['unique_url']);
-        $html = strtr($template, [
-            '{{S_NAME}}' => e($sorteo['name']),
-            '{{NAME}}'   => e($p['name']),
-            '{{LINK}}'   => '<a href="' . e($link) . '">' . e($link) . '</a>',
-            '{{FOOTER}}' => e($footer),
-            '{{IMG}}'    => $img,
+        $link  = base_url() . '/uniqueurl/' . rawurlencode($p['unique_url']);
+        $intro = 'Ya se hizo el sorteo de «' . $sorteo['name'] . '». Abre tu link personal para descubrir a quién le regalas.';
+        $html  = render_email([
+            'preheader'    => 'Descubre a quién le regalas',
+            'eyebrow'      => 'Amigo Secreto · ' . $sorteo['name'],
+            'title'        => '¡Ya tienes amigo secreto!',
+            'greeting'     => 'Hola ' . $p['name'] . ',',
+            'content'      => email_paragraph(e($intro))
+                            . email_paragraph('Desde la misma página puedes enviarle tu wishlist a quien te regala, o un mensaje anónimo a tu amigo secreto.'),
+            'button_url'   => $link,
+            'button_label' => 'Ver mi amigo secreto',
+            'note'         => 'Este link es solo tuyo: no lo reenvíes.',
+            'footer'       => $footer,
         ]);
-        $txt = 'Hola ' . $p['name'] . ":\nTu link para ver tu amigo secreto es:\n" . $link . "\n" . $footer;
+        $txt = 'Hola ' . $p['name'] . ",\n\n" . $intro . "\n\n" . $link . "\n\nEste link es solo tuyo: no lo reenvíes.\n\n" . $footer;
         $smr = sendmail($p['from_mail'], $p['name'], cfg('mail_from'), trim(cfg('from_name') . ' ' . $sorteo['name']),
-                        'Revisa quien es tu Amigo Secreto', $html, $txt);
+                        '🎁 Descubre a quién le regalas · ' . $sorteo['name'], $html, $txt);
         if ($smr === 'OK') {
             q("UPDATE secret_santa SET mail_sent = 1 WHERE ID = ?", 'i', (int)$p['ID']);
         } else {
