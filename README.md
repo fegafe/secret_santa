@@ -1,0 +1,105 @@
+# Secret Santa (Amigo Secreto)
+
+A small PHP web app to run a Secret Santa gift exchange: add the participants, set the rules, draw, and email each person a private link that reveals who they give a gift to. The interface is in Spanish.
+
+## Features
+
+- **Organizer page** (`/sorteos/`): add participants (name, email, and optionally someone they must not give to), set rules, draw and send the emails. Progress steps show what's left to do.
+- **Rules**: nobody gives to themselves, no reciprocal pairs (A ⇄ B), and per-person "doesn't give to" exclusions. The draw searches for a valid assignment and only fails when none exists.
+- **Participant page** (`/uniqueurl/{key}`): a roulette-style reveal of their giftee. From the same page they can email a wishlist to whoever gives to them, or send an anonymous message to their giftee.
+- **Emails**: the organizer receives the admin link when a draw is created; each participant receives their personal link. All emails share one HTML layout with a plain-text fallback.
+- **Footer per draw**: a message (date, place, budget…) shown in every email and on the participant page.
+- **Light text formatting** in the footer, wishlist and message boxes: `**bold**`, `*italic*`, `__underline__`, `~~strike~~` and `- ` bullet lists, with a toolbar and live preview. Text is HTML-escaped before the markers are applied, so user input can't inject HTML.
+- **Organizer tools**: reveal a participant's giftee, fix an email address, and resend a single person's link. Badges show whether each person's email was sent and whether they opened their link.
+
+## How access works
+
+There are no user accounts. Each draw has a random 16-character ID, and its admin page `/sorteos/{ID}` works like a secret link: anyone who has it can manage the draw and see who gives to whom. Each participant gets their own random link, which only shows their own giftee. Random values come from PHP's `random_int()`.
+
+## Requirements
+
+- PHP 7.4+ with `mysqli` (using the `mysqlnd` driver)
+- MySQL or MariaDB
+- Apache with `mod_rewrite` (and `mod_headers`, optional) and `AllowOverride` enabled for `.htaccess`
+- An SMTP account for sending email (SSL on port 465 by default)
+
+## Setup
+
+1. **Copy the files** to a folder served by Apache, for example `public_html/site/secret_santa/`.
+
+2. **Create the database tables.** The app uses two tables. The schema below was written from the code, so compare it with your own if you already have one:
+
+   ```sql
+   CREATE TABLE secret_santa_sorteos (
+     ID          VARCHAR(16)  NOT NULL PRIMARY KEY,
+     name        VARCHAR(255) NOT NULL,
+     created     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     org_mail    VARCHAR(255) NOT NULL,
+     sorted      TINYINT(1)   NOT NULL DEFAULT 0,
+     mail_sent   TINYINT(1)   NOT NULL DEFAULT 0,
+     notself     TINYINT(1)   NOT NULL DEFAULT 1,
+     noPartners  TINYINT(1)   NOT NULL DEFAULT 0,
+     footer      TEXT         NULL
+   );
+
+   CREATE TABLE secret_santa (
+     ID          INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+     sorteo_id   VARCHAR(16)  NOT NULL,
+     name        VARCHAR(255) NOT NULL,
+     AS_ID       INT          NULL,      -- giftee (secret_santa.ID)
+     from_mail   VARCHAR(255) NOT NULL,
+     unique_url  VARCHAR(16)  NOT NULL,  -- personal link key
+     seen        TINYINT(1)   NOT NULL DEFAULT 0,
+     lastseen    DATETIME     NULL,
+     forbidden   INT          NULL,      -- must not give to (secret_santa.ID)
+     mail_sent   TINYINT(1)   NOT NULL DEFAULT 0,
+     KEY (sorteo_id),
+     UNIQUE KEY (unique_url)
+   );
+   ```
+
+   Upgrading an existing install: run the files in `sql/` in date order.
+
+3. **Create the configuration.** Copy `config.sample.php`, fill in the database and SMTP credentials, `base_url` (no trailing slash) and the default texts. The app looks for it in this order:
+   1. the path in the `SECRET_SANTA_CONFIG` environment variable
+   2. `secret_santa_config.php` one level above the web root (recommended: outside `public_html`)
+   3. `config.php` in the app folder (blocked from the web by `.htaccess`, and ignored by git)
+
+4. **Open** `{base_url}/sorteos/` to create the first draw.
+
+## Project structure
+
+```
+index.php                 Router: pages and JSON API
+.htaccess                 Rewrites to index.php; blocks modules/, sql/, logs and config
+style.css                 Styles for both pages
+editor.js                 Formatting toolbar and preview for text areas
+config.sample.php         Configuration template
+modules/
+  config.php              Config loader and helpers (escaping, text formatting)
+  get_data.php            Database access, draw algorithm, email sending logic
+  sendmail.php            SMTP sending (PHPMailer) and email rendering
+  mail_layout.html        Shared HTML email layout
+  page_sorteos.php        Organizer page
+  page_ver_amigo.php      Participant page
+  PHPMailer/              Bundled PHPMailer (LGPL 2.1)
+sql/                      Database migrations
+```
+
+## API
+
+All endpoints are under `{base_url}/api/` and exchange JSON.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `newsorteo` | Create a draw (optionally draw at once with `"sortear": true`) |
+| POST | `newsorteo/{id}` | Update participants and rules (only before the draw) |
+| POST | `mails/{id}` | Email the personal links (`uid: 0` for everyone, or one participant's ID) |
+| PUT | `mails/{id}` | Change a participant's email address |
+| PUT | `footer/{id}` | Change the draw's footer message |
+| GET | `reveal/{id}/{uid}` | Organizer: show a participant's giftee |
+| POST | `msg` | Participant: send a wishlist or an anonymous message |
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled PHPMailer in `modules/PHPMailer/` keeps its own license (LGPL 2.1).
