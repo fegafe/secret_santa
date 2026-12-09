@@ -44,9 +44,9 @@ $is_new = $sorteo_id === null;
 
         <div id="anadir_part">
           <div class="add-row">
-            <input type="text" id="nameInput" placeholder="Nombre" aria-label="Nombre" autocomplete="off" />
+            <input type="text" id="nameInput" maxlength="50" placeholder="Nombre" aria-label="Nombre" autocomplete="off" />
             <input type="email" id="mailInput" placeholder="correo@ejemplo.com" aria-label="Correo" autocomplete="off" />
-            <input type="text" id="forbiddenInput" placeholder="No le regala a… (opcional)" aria-label="No le regala a" list="namesList" autocomplete="off" />
+            <input type="text" id="forbiddenInput" maxlength="50" placeholder="No le regala a… (opcional)" aria-label="No le regala a" list="namesList" autocomplete="off" />
             <button class="btn" id="addBtn" type="button">Añadir</button>
           </div>
           <datalist id="namesList"></datalist>
@@ -102,7 +102,7 @@ $is_new = $sorteo_id === null;
           </div>
           <div class="field">
             <label for="footerInput">Mensaje al pie de los correos</label>
-            <textarea id="footerInput" data-format rows="3" maxlength="1000" placeholder="<?= e(cfg('footer', 'Ej: Nos vemos el 24 a las 21:00. Presupuesto: $20.000')) ?>"></textarea>
+            <textarea id="footerInput" data-format data-emoji rows="3" maxlength="1000" placeholder="<?= e(cfg('footer', 'Ej: Nos vemos el 24 a las 21:00. Presupuesto: $20.000')) ?>"></textarea>
             <small>Aparece en todos los correos y en la página de cada participante. Fecha, lugar, presupuesto…</small>
             <button class="btn secondary small hide" id="saveFooterBtn" type="button" style="justify-self:start;margin-top:4px">Guardar mensaje</button>
           </div>
@@ -258,6 +258,7 @@ $is_new = $sorteo_id === null;
       const email     = $('#mailInput').value.trim();
       const forbidden = $('#forbiddenInput').value.trim();
       if (!name)  { $('#nameInput').focus(); return setStatus('Falta el nombre.', 'err'); }
+      if ([...name].length > 50) { $('#nameInput').focus(); return setStatus('El nombre es muy largo (máximo 50 caracteres).', 'err'); }
       if (!checkmail(email)) { $('#mailInput').focus(); return setStatus('El correo no es válido.', 'err'); }
       if (participants.some(p => p.name.toLowerCase() === name.toLowerCase())) return setStatus('Ya hay alguien con ese nombre.', 'err');
       if (forbidden && forbidden.toLowerCase() === name.toLowerCase()) return setStatus('Una persona no puede tenerse a sí misma como prohibida.', 'err');

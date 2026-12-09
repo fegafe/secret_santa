@@ -383,6 +383,7 @@ input:disabled, textarea:disabled { color: var(--ink-2); background: var(--sand)
 /* ---------- Formatting toolbar (editor.js) ---------- */
 
 .fmt-bar {
+  position: relative;
   display: flex; flex-wrap: wrap; gap: 4px;
   padding: 5px;
   background: var(--sand);
@@ -399,6 +400,26 @@ input:disabled, textarea:disabled { color: var(--ink-2); background: var(--sand)
 .fmt-btn:focus-visible { outline: 3px solid rgba(179, 36, 59, .25); outline-offset: 1px; }
 .fmt-btn b, .fmt-btn i, .fmt-btn u, .fmt-btn s { font-size: 15px; }
 textarea.fmt-textarea { border-top-left-radius: 0; border-top-right-radius: 0; }
+
+.fmt-emoji {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+  width: min(330px, calc(100vw - 48px)); max-height: 280px; overflow-y: auto;
+  padding: 8px 10px 10px;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(42, 36, 29, .2);
+  animation: pop-in .15s ease-out both;
+}
+.fmt-emoji-label {
+  margin: 6px 2px 4px;
+  font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
+}
+.fmt-emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.fmt-emoji-grid button {
+  font-size: 20px; line-height: 1; padding: 6px 0;
+  background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+}
+.fmt-emoji-grid button:hover, .fmt-emoji-grid button:focus-visible { background: var(--sand); outline: none; }
 textarea.fmt-textarea:disabled + .fmt-preview { opacity: .7; }
 
 .fmt-preview {

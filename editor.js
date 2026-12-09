@@ -103,6 +103,71 @@
     { html: '• Lista',  title: 'Lista con viñetas',            run: function (ta) { toggleList(ta); } },
   ];
 
+  // Emoji picker for <textarea data-emoji>
+  const EMOJI_GROUPS = [
+    { name: 'Navidad', list: ['🎄', '🎅', '🤶', '🎁', '❄️', '⛄', '🦌', '🛷', '🔔', '⭐', '🌟', '✨', '🕯️', '🧦', '🧣', '🎀'] },
+    { name: 'Fiesta',  list: ['🎉', '🎊', '🥂', '🍾', '🍷', '🍪', '🥛', '🍰', '🍗', '🥘', '🎶', '💃', '🕺', '🪅', '🎈', '🍫'] },
+    { name: 'Datos',   list: ['📅', '🕗', '📍', '🏠', '💰', '💸', '🎯', '📝', '📞', '🚗', '👕', '⏰'] },
+    { name: 'Caras',   list: ['😊', '😄', '😂', '😍', '🥰', '😉', '🤫', '🤭', '🙏', '❤️', '👍', '🙌', '🤩', '😎', '🥳', '😇'] },
+  ];
+
+  function addEmojiPicker(ta, bar, update) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'fmt-btn';
+    toggle.textContent = '😊';
+    toggle.title = 'Insertar emoji';
+    toggle.setAttribute('aria-label', 'Insertar emoji');
+    toggle.setAttribute('aria-haspopup', 'true');
+    toggle.setAttribute('aria-expanded', 'false');
+
+    const pop = document.createElement('div');
+    pop.className = 'fmt-emoji hide';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Emojis');
+
+    EMOJI_GROUPS.forEach(function (group) {
+      const label = document.createElement('div');
+      label.className = 'fmt-emoji-label';
+      label.textContent = group.name;
+      const grid = document.createElement('div');
+      grid.className = 'fmt-emoji-grid';
+      group.list.forEach(function (em) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = em;
+        b.setAttribute('aria-label', em);
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the cursor
+        b.addEventListener('click', function () {
+          if (ta.disabled) return;
+          replaceRange(ta, ta.selectionStart, ta.selectionEnd, em);
+          update();
+        });
+        grid.appendChild(b);
+      });
+      pop.appendChild(label);
+      pop.appendChild(grid);
+    });
+
+    function setOpen(open) {
+      pop.classList.toggle('hide', !open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    toggle.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    toggle.addEventListener('click', function () {
+      if (!ta.disabled) setOpen(pop.classList.contains('hide'));
+    });
+    document.addEventListener('click', function (e) {
+      if (!bar.contains(e.target)) setOpen(false);
+    });
+    [ta, pop].forEach(function (el) {
+      el.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    });
+
+    bar.appendChild(toggle);
+    bar.appendChild(pop);
+  }
+
   function enhance(ta) {
     if (ta.dataset.formatReady) return;
     ta.dataset.formatReady = '1';
@@ -148,6 +213,7 @@
       update();
     });
     ta.addEventListener('input', update);
+    if (ta.hasAttribute('data-emoji')) addEmojiPicker(ta, bar, update);
 
     ta.parentNode.insertBefore(bar, ta);
     ta.insertAdjacentElement('afterend', preview);

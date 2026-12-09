@@ -8,7 +8,7 @@ A small PHP web app to run a Secret Santa gift exchange: add the participants, s
 - **Rules**: nobody gives to themselves, no reciprocal pairs (A ⇄ B), and per-person "doesn't give to" exclusions. The draw searches for a valid assignment and only fails when none exists.
 - **Participant page** (`/uniqueurl/{key}`): a roulette-style reveal of their giftee. From the same page they can email a wishlist to whoever gives to them, or send an anonymous message to their giftee.
 - **Emails**: the organizer receives the admin link when a draw is created; each participant receives their personal link. All emails share one HTML layout with a plain-text fallback.
-- **Footer per draw**: a message (date, place, budget…) shown in every email and on the participant page.
+- **Footer per draw**: a message (date, place, budget…) shown in every email and on the participant page, with an emoji picker.
 - **Light text formatting** in the footer, wishlist and message boxes: `**bold**`, `*italic*`, `__underline__`, `~~strike~~` and `- ` bullet lists, with a toolbar and live preview. Text is HTML-escaped before the markers are applied, so user input can't inject HTML.
 - **Organizer tools**: reveal a participant's giftee, fix an email address, and resend a single person's link. Badges show whether each person's email was sent and whether they opened their link.
 
@@ -33,7 +33,7 @@ There are no user accounts. Each draw has a random 16-character ID, and its admi
    CREATE TABLE `secret_santa_sorteos` (
      `ID` varchar(16) NOT NULL,                  -- random draw ID (the admin link key)
      `name` text NOT NULL,
-     `created` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+     `created` timestamp NOT NULL DEFAULT current_timestamp(),
      `org_mail` text NOT NULL,
      `sorted` tinyint(1) NOT NULL DEFAULT 0,
      `mail_sent` tinyint(1) NOT NULL DEFAULT 0,
@@ -41,7 +41,7 @@ There are no user accounts. Each draw has a random 16-character ID, and its admi
      `noPartners` tinyint(1) NOT NULL,           -- rule: no reciprocal pairs (A ⇄ B)
      `footer` text DEFAULT NULL,                 -- message shown in emails and the participant page
      PRIMARY KEY (`ID`)
-   ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
    CREATE TABLE `secret_santa` (
      `ID` int(11) NOT NULL AUTO_INCREMENT,
@@ -55,18 +55,31 @@ There are no user accounts. Each draw has a random 16-character ID, and its admi
      `seen` tinyint(1) DEFAULT 0,
      `lastseen` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
      PRIMARY KEY (`ID`),
-     UNIQUE KEY `unique_url` (`unique_url`)
-   ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+     UNIQUE KEY `unique_url` (`unique_url`),
+     KEY `idx_sorteo_id` (`sorteo_id`)
+   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
    ```
 
-   Upgrading an existing install: run the files in `sql/` in date order.
+   Upgrading an existing install: run the files in `sql/` in date order (see [Upgrading to utf8mb4](#upgrading-to-utf8mb4)).
 
-3. **Create the configuration.** Copy `config.sample.php`, fill in the database and SMTP credentials, `base_url` (no trailing slash) and the default texts. The app looks for it in this order:
+3. **Create the configuration.** Copy `config.sample.php`, fill in the database and SMTP credentials (keep `'charset' => 'utf8mb4'` for the tables above), `base_url` (no trailing slash) and the default texts. The app looks for it in this order:
    1. the path in the `SECRET_SANTA_CONFIG` environment variable
    2. `secret_santa_config.php` one level above the web root (recommended: outside `public_html`)
    3. `config.php` in the app folder (blocked from the web by `.htaccess`, and ignored by git)
 
 4. **Open** `{base_url}/sorteos/` to create the first draw.
+
+## Upgrading to utf8mb4
+
+Installs created before December 2026 have `latin1` tables, which can't store emoji. To upgrade:
+
+1. **Back up** both tables (phpMyAdmin > Export).
+2. **Check a name with an accent** in phpMyAdmin (for example `Pérez`) and note how it shows: correctly, or garbled like `PÃ©rez`.
+3. **Run** `sql/2026-12-09_utf8mb4_and_fixes.sql`.
+4. **Add the charset to the server config**, in the `db` section: `'charset' => 'utf8mb4',`
+5. **Check the names again** on the organizer page. If they were garbled in step 2, they will now also look garbled in the app: fix them by hand in phpMyAdmin.
+
+Do steps 3 and 4 together: the `charset` setting expects utf8mb4 tables.
 
 ## Project structure
 

@@ -4,6 +4,13 @@ require_once __DIR__ . '/config.php';
 const MAX_PARTICIPANTS = 200;
 const MAX_MESSAGE_LEN  = 10000; // bytes
 const MAX_FOOTER_LEN   = 1000;  // bytes
+const MAX_NAME_LEN     = 50;    // characters: secret_santa.name is varchar(50)
+
+/** Character count (UTF-8), without depending on the mbstring extension. */
+function text_length($s) {
+    $n = preg_match_all('/./us', (string)$s);
+    return $n === false ? strlen((string)$s) : $n;
+}
 
 // ---------------------------------------------------------------------------
 // Database helpers (one shared connection, prepared statements only)
@@ -15,6 +22,8 @@ function db() {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT); // errors throw exceptions
         $c  = cfg('db');
         $db = new mysqli($c['host'], $c['user'], $c['password'], $c['database'], (int)$c['port']);
+        // Only set once the tables are utf8mb4 (see sql/2026-12-09_utf8mb4_and_fixes.sql).
+        if (!empty($c['charset'])) $db->set_charset($c['charset']);
     }
     return $db;
 }
@@ -195,6 +204,8 @@ function clean_participants($parts) {
         $email     = trim((string)($p->email ?? ''));
         $forbidden = trim((string)($p->forbidden ?? ''));
         if ($name === '')                                  return [null, 'Participante sin nombre'];
+        if (text_length($name) > MAX_NAME_LEN)             return [null, 'El nombre "' . $name . '" es muy largo (máximo ' . MAX_NAME_LEN . ' caracteres)'];
+        if (text_length($forbidden) > MAX_NAME_LEN)        $forbidden = ''; // can't match any valid name anyway
         if (!filter_var($email, FILTER_VALIDATE_EMAIL))    return [null, 'Correo no válido: ' . $email];
         $out[] = ['name' => $name, 'email' => $email, 'forbidden' => $forbidden];
     }
