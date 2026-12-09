@@ -52,7 +52,7 @@ if ($method === 'GET') {
         $unique_url = $route[1];
         $data = get_data($unique_url);
         if ($data['Status'] !== 'OK') notFoundPage('Link no válido');
-        include __DIR__ . '/ver_amigo.php';
+        include __DIR__ . '/modules/page_ver_amigo.php';
         exit;
     }
     if ($r0 === 'sorteos' && $n <= 2) {
@@ -68,7 +68,7 @@ if ($method === 'GET') {
             $participantes = $found['participantes'];
             $data_s        = $found['data_sorteo'];
         }
-        include __DIR__ . '/sorteos.php';
+        include __DIR__ . '/modules/page_sorteos.php';
         exit;
     }
     if ($r0 === 'api' && $r1 === 'reveal' && $n === 4) {

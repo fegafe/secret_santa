@@ -1,5 +1,6 @@
 <?php
 // Rendered by index.php, which sets $data (from get_data) and $unique_url.
+if (!function_exists('base_url')) { http_response_code(404); exit; } // only via index.php
 $base = base_url();
 ?>
 <!doctype html>
