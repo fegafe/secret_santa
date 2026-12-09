@@ -27,35 +27,36 @@ There are no user accounts. Each draw has a random 16-character ID, and its admi
 
 1. **Copy the files** to a folder served by Apache, for example `public_html/site/secret_santa/`.
 
-2. **Create the database tables.** The app uses two tables. The schema below was written from the code, so compare it with your own if you already have one:
+2. **Create the database tables** (MySQL / MariaDB):
 
    ```sql
-   CREATE TABLE secret_santa_sorteos (
-     ID          VARCHAR(16)  NOT NULL PRIMARY KEY,
-     name        VARCHAR(255) NOT NULL,
-     created     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-     org_mail    VARCHAR(255) NOT NULL,
-     sorted      TINYINT(1)   NOT NULL DEFAULT 0,
-     mail_sent   TINYINT(1)   NOT NULL DEFAULT 0,
-     notself     TINYINT(1)   NOT NULL DEFAULT 1,
-     noPartners  TINYINT(1)   NOT NULL DEFAULT 0,
-     footer      TEXT         NULL
-   );
+   CREATE TABLE `secret_santa_sorteos` (
+     `ID` varchar(16) NOT NULL,                  -- random draw ID (the admin link key)
+     `name` text NOT NULL,
+     `created` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+     `org_mail` text NOT NULL,
+     `sorted` tinyint(1) NOT NULL DEFAULT 0,
+     `mail_sent` tinyint(1) NOT NULL DEFAULT 0,
+     `notself` tinyint(1) NOT NULL,              -- rule: nobody gives to themselves
+     `noPartners` tinyint(1) NOT NULL,           -- rule: no reciprocal pairs (A ⇄ B)
+     `footer` text DEFAULT NULL,                 -- message shown in emails and the participant page
+     PRIMARY KEY (`ID`)
+   ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
-   CREATE TABLE secret_santa (
-     ID          INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
-     sorteo_id   VARCHAR(16)  NOT NULL,
-     name        VARCHAR(255) NOT NULL,
-     AS_ID       INT          NULL,      -- giftee (secret_santa.ID)
-     from_mail   VARCHAR(255) NOT NULL,
-     unique_url  VARCHAR(16)  NOT NULL,  -- personal link key
-     seen        TINYINT(1)   NOT NULL DEFAULT 0,
-     lastseen    DATETIME     NULL,
-     forbidden   INT          NULL,      -- must not give to (secret_santa.ID)
-     mail_sent   TINYINT(1)   NOT NULL DEFAULT 0,
-     KEY (sorteo_id),
-     UNIQUE KEY (unique_url)
-   );
+   CREATE TABLE `secret_santa` (
+     `ID` int(11) NOT NULL AUTO_INCREMENT,
+     `sorteo_id` varchar(50) NOT NULL,           -- secret_santa_sorteos.ID
+     `name` varchar(50) NOT NULL,
+     `AS_ID` int(11) DEFAULT NULL,               -- giftee (secret_santa.ID), set by the draw
+     `from_mail` text DEFAULT NULL,
+     `unique_url` varchar(16) NOT NULL,          -- personal link key
+     `forbidden` int(11) DEFAULT NULL,           -- must not give to (secret_santa.ID)
+     `mail_sent` tinyint(1) DEFAULT NULL,
+     `seen` tinyint(1) DEFAULT 0,
+     `lastseen` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+     PRIMARY KEY (`ID`),
+     UNIQUE KEY `unique_url` (`unique_url`)
+   ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
    ```
 
    Upgrading an existing install: run the files in `sql/` in date order.
