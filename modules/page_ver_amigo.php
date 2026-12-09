@@ -14,7 +14,7 @@ $footer = trim((string)($data['SD']['footer'] ?? ''));
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e($base) ?>/style.css">
+  <link rel="stylesheet" href="<?= e(asset_url('style.css')) ?>">
   <title>Tu amigo secreto · <?= e($data['SD']['name']) ?></title>
 </head>
 <body>
@@ -39,7 +39,7 @@ $footer = trim((string)($data['SD']['footer'] ?? ''));
       <button class="btn big" id="spinBtn" type="button">Descubrir</button>
       <p class="hint">🔒 Este link es solo tuyo. No lo compartas.</p>
       <?php if ($footer !== ''): ?>
-      <div class="note"><?= e($footer) ?></div>
+      <div class="note"><?= format_text($footer) ?></div>
       <?php endif; ?>
     </section>
 
@@ -51,13 +51,13 @@ $footer = trim((string)($data['SD']['footer'] ?? ''));
 
       <div class="tabpane" id="wish-list">
         <p>Quien te regala recibirá tu wishlist por correo. Sin pistas sobre quién es.</p>
-        <textarea id="wishlist" rows="6" maxlength="5000" placeholder="Ideas de regalo, tallas, colores favoritos… ¡sin abusar! 😄"></textarea>
+        <textarea id="wishlist" data-format rows="6" maxlength="5000" placeholder="Ideas de regalo, tallas, colores favoritos… ¡sin abusar! 😄"></textarea>
         <div class="btn-row"><button class="btn" id="sendBtn_wish" type="button">Enviar wishlist</button></div>
       </div>
 
       <div class="tabpane hide" id="anon_message">
         <p>Tu amigo secreto recibirá este mensaje por correo, sin saber que viene de ti.</p>
-        <textarea id="message" rows="6" maxlength="5000" placeholder="Escribe tu mensaje… ¡y no pongas tu nombre!"></textarea>
+        <textarea id="message" data-format rows="6" maxlength="5000" placeholder="Escribe tu mensaje… ¡y no pongas tu nombre!"></textarea>
         <div class="btn-row"><button class="btn" id="sendBtn_msg" type="button">Enviar mensaje anónimo</button></div>
       </div>
     </section>
@@ -175,5 +175,6 @@ $footer = trim((string)($data['SD']['footer'] ?? ''));
       }
     })();
 </script>
+<script src="<?= e(asset_url('editor.js')) ?>"></script>
 </body>
 </html>

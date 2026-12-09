@@ -155,7 +155,7 @@ function setmail($data) {
         'content'   => email_paragraph(e($intro)) . email_quote($msg),
         'footer'    => $footer,
     ]);
-    $txt     = 'Hola ' . $row['to_name'] . ",\n\n" . $intro . "\n\n" . $msg . "\n\n" . $footer;
+    $txt     = 'Hola ' . $row['to_name'] . ",\n\n" . $intro . "\n\n" . strip_format($msg) . "\n\n" . strip_format($footer);
     $smr     = sendmail($row['to_mail'], $row['to_name'], cfg('mail_from'), trim(cfg('from_name') . ' ' . $s_name),
                         $subject . $s_name, $html, $txt);
 
@@ -376,7 +376,7 @@ function send_sorteo_mail($sorteo_id, $uid) {
             'note'         => 'Este link es solo tuyo: no lo reenvíes.',
             'footer'       => $footer,
         ]);
-        $txt = 'Hola ' . $p['name'] . ",\n\n" . $intro . "\n\n" . $link . "\n\nEste link es solo tuyo: no lo reenvíes.\n\n" . $footer;
+        $txt = 'Hola ' . $p['name'] . ",\n\n" . $intro . "\n\n" . $link . "\n\nEste link es solo tuyo: no lo reenvíes.\n\n" . strip_format($footer);
         $smr = sendmail($p['from_mail'], $p['name'], cfg('mail_from'), trim(cfg('from_name') . ' ' . $sorteo['name']),
                         '🎁 Descubre a quién le regalas · ' . $sorteo['name'], $html, $txt);
         if ($smr === 'OK') {

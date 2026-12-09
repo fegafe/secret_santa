@@ -14,7 +14,7 @@ $is_new = $sorteo_id === null;
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e($base) ?>/style.css">
+  <link rel="stylesheet" href="<?= e(asset_url('style.css')) ?>">
   <title><?= $is_new ? 'Nuevo sorteo' : e($data_s['name']) ?> · Amigo Secreto</title>
 </head>
 <body>
@@ -102,7 +102,7 @@ $is_new = $sorteo_id === null;
           </div>
           <div class="field">
             <label for="footerInput">Mensaje al pie de los correos</label>
-            <textarea id="footerInput" rows="3" maxlength="1000" placeholder="<?= e(cfg('footer', 'Ej: Nos vemos el 24 a las 21:00. Presupuesto: $20.000')) ?>"></textarea>
+            <textarea id="footerInput" data-format rows="3" maxlength="1000" placeholder="<?= e(cfg('footer', 'Ej: Nos vemos el 24 a las 21:00. Presupuesto: $20.000')) ?>"></textarea>
             <small>Aparece en todos los correos y en la página de cada participante. Fecha, lugar, presupuesto…</small>
             <button class="btn secondary small hide" id="saveFooterBtn" type="button" style="justify-self:start;margin-top:4px">Guardar mensaje</button>
           </div>
@@ -426,5 +426,6 @@ $is_new = $sorteo_id === null;
 
     renderParticipants();
   </script>
+  <script src="<?= e(asset_url('editor.js')) ?>"></script>
 </body>
 </html>

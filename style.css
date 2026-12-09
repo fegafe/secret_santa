@@ -376,7 +376,41 @@ input:disabled, textarea:disabled { color: var(--ink-2); background: var(--sand)
   margin-top: 22px; padding: 16px 20px;
   background: var(--cream); border-left: 4px solid var(--gold); border-radius: var(--radius-sm);
   font-family: var(--font-display); font-style: italic; font-size: 17px; line-height: 1.5;
-  color: var(--ink-2); text-align: left; white-space: pre-line;
+  color: var(--ink-2); text-align: left;
+}
+.note ul, .fmt-preview ul { margin: 4px 0 4px 1.3em; }
+
+/* ---------- Formatting toolbar (editor.js) ---------- */
+
+.fmt-bar {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  padding: 5px;
+  background: var(--sand);
+  border: 1px solid var(--line); border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.fmt-btn {
+  min-width: 34px; height: 30px; padding: 0 10px;
+  font: inherit; font-size: 14px; color: var(--ink-2);
+  background: transparent; border: 1px solid transparent; border-radius: 7px;
+  cursor: pointer; transition: background .12s, color .12s, border-color .12s;
+}
+.fmt-btn:hover { background: #fff; border-color: var(--line); color: var(--berry); }
+.fmt-btn:focus-visible { outline: 3px solid rgba(179, 36, 59, .25); outline-offset: 1px; }
+.fmt-btn b, .fmt-btn i, .fmt-btn u, .fmt-btn s { font-size: 15px; }
+textarea.fmt-textarea { border-top-left-radius: 0; border-top-right-radius: 0; }
+textarea.fmt-textarea:disabled + .fmt-preview { opacity: .7; }
+
+.fmt-preview {
+  margin-top: 8px; padding: 12px 14px;
+  border: 1px dashed var(--line); border-radius: var(--radius-sm);
+  font-size: 14px; line-height: 1.55; color: var(--ink);
+  text-align: left; overflow-wrap: anywhere;
+}
+.fmt-preview-label {
+  display: block; margin-bottom: 4px;
+  font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
 }
 
 .tabs { display: flex; gap: 6px; padding: 5px; background: var(--sand); border-radius: 999px; margin-bottom: 18px; }

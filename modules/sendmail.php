@@ -17,12 +17,14 @@ function email_paragraph($html) {
          . $html . '</p>';
 }
 
-/** User-written text (wishlist, message) shown as a quote card. Escapes it. */
+const EMAIL_LIST_STYLE = 'margin:6px 0 6px 22px;padding:0';
+
+/** User-written text (wishlist, message) shown as a quote card. Escapes it, keeps the light formatting. */
 function email_quote($text) {
     return '<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin:8px 0 8px">'
          . '<tr><td style="background:#fbf7ef;border:1px solid #eadfcb;border-radius:12px;padding:20px 22px;'
          . 'font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.6;color:#2a241d">'
-         . nl2br(e($text)) . '</td></tr></table>';
+         . format_text($text, EMAIL_LIST_STYLE) . '</td></tr></table>';
 }
 
 /**
@@ -58,7 +60,7 @@ function render_email(array $o) {
             . '<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0"><tr>'
             . '<td style="background:#fbf7ef;border-left:4px solid #c9a24a;border-radius:8px;padding:16px 20px;'
             . 'font-family:Georgia,\'Times New Roman\',serif;font-style:italic;font-size:17px;line-height:1.5;color:#3d3428">'
-            . nl2br(e($footer)) . '</td></tr></table></td></tr>';
+            . format_text($footer, EMAIL_LIST_STYLE) . '</td></tr></table></td></tr>';
     }
 
     $image = (string)cfg('mail_image', '');

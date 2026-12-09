@@ -6,6 +6,13 @@ RewriteEngine On
 </FilesMatch>
 RewriteRule ^(modules|sql|\.git)(/|$) - [F,L]
 
+# Always revalidate the stylesheet and scripts so updates show up immediately
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
+
 # Only index.php may be requested as a PHP file (pages are rendered through it)
 RewriteRule ^(?!index\.php$).*\.php$ - [F,L]
 
