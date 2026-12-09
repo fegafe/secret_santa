@@ -60,26 +60,12 @@ There are no user accounts. Each draw has a random 16-character ID, and its admi
    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
    ```
 
-   Upgrading an existing install: run the files in `sql/` in date order (see [Upgrading to utf8mb4](#upgrading-to-utf8mb4)).
-
 3. **Create the configuration.** Copy `config.sample.php`, fill in the database and SMTP credentials (keep `'charset' => 'utf8mb4'` for the tables above), `base_url` (no trailing slash) and the default texts. The app looks for it in this order:
    1. the path in the `SECRET_SANTA_CONFIG` environment variable
    2. `secret_santa_config.php` one level above the web root (recommended: outside `public_html`)
    3. `config.php` in the app folder (blocked from the web by `.htaccess`, and ignored by git)
 
 4. **Open** `{base_url}/sorteos/` to create the first draw.
-
-## Upgrading to utf8mb4
-
-Installs created before December 2026 have `latin1` tables, which can't store emoji. To upgrade:
-
-1. **Back up** both tables (phpMyAdmin > Export).
-2. **Check a name with an accent** in phpMyAdmin (for example `Pérez`) and note how it shows: correctly, or garbled like `PÃ©rez`.
-3. **Run** `sql/2026-12-09_utf8mb4_and_fixes.sql`.
-4. **Add the charset to the server config**, in the `db` section: `'charset' => 'utf8mb4',`
-5. **Check the names again** on the organizer page. If they were garbled in step 2, they will now also look garbled in the app: fix them by hand in phpMyAdmin.
-
-Do steps 3 and 4 together: the `charset` setting expects utf8mb4 tables.
 
 ## Project structure
 
@@ -97,7 +83,6 @@ modules/
   page_sorteos.php        Organizer page
   page_ver_amigo.php      Participant page
   PHPMailer/              Bundled PHPMailer (LGPL 2.1)
-sql/                      Database migrations
 ```
 
 ## API
